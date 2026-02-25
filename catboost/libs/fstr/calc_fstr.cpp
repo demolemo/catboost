@@ -497,6 +497,21 @@ TVector<TVector<double>> GetFeatureImportances(
 
             return CalcFstr(model, dataset, fstrType, &localExecutor, calcType);
         }
+        case EFstrType::InternalFeatureImportance: {
+            NPar::TLocalExecutor localExecutor;
+            localExecutor.RunAdditionalThreads(threadCount - 1);
+
+            // Return internal feature effects (not converted to regular features)
+            TVector<std::pair<double, TFeature>> internalEffect = CalcFeatureEffect(
+                model, dataset, fstrType, &localExecutor, calcType);
+
+            TVector<TVector<double>> result;
+            result.reserve(internalEffect.size());
+            for (const auto& [score, feature] : internalEffect) {
+                result.push_back({score});
+            }
+            return result;
+        }
         case EFstrType::Interaction:
             if (dataset) {
                 CATBOOST_NOTICE_LOG << "Dataset is provided, but not used, because importance values are"
@@ -652,5 +667,24 @@ TVector<TString> GetMaybeGeneratedModelFeatureIds(const TFullModel& model, const
         datasetFeaturesLayout = dataset->MetaInfo.FeaturesLayout;
     }
     return GetMaybeGeneratedModelFeatureIds(model, std::move(datasetFeaturesLayout));
+}
+
+TVector<TString> GetInternalFeatureStrings(const TFullModel& model, const TDataProviderPtr dataset) {
+    NPar::TLocalExecutor localExecutor;
+    TVector<std::pair<double, TFeature>> internalEffect = CalcFeatureEffect(
+        model,
+        dataset,
+        EFstrType::InternalFeatureImportance,
+        &localExecutor,
+        ECalcTypeShapValues::Regular
+    );
+
+    const NCB::TFeaturesLayout layout = MakeFeaturesLayout(model);
+    TVector<TString> result;
+    result.reserve(internalEffect.size());
+    for (const auto& [score, feature] : internalEffect) {
+        result.push_back(feature.BuildDescription(layout));
+    }
+    return result;
 }
 

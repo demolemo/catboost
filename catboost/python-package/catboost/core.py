@@ -262,16 +262,18 @@ class EFstrType(Enum):
     LossFunctionChange = 1
     """Use LossFunctionChange for ranking models and PredictionValuesChange otherwise"""
     FeatureImportance = 2
+    """Calculate importance for internal features including combinations (CTR, etc.)"""
+    InternalFeatureImportance = 3
     """Calculate pairwise score between every feature."""
-    Interaction = 3
+    Interaction = 4
     """Calculate SHAP Values for every object."""
-    ShapValues = 4
+    ShapValues = 5
     """Calculate most important features explaining difference in predictions for a pair of documents"""
-    PredictionDiff = 5
+    PredictionDiff = 6
     """Calculate SHAP Interaction Values pairwise between every feature for every object."""
-    ShapInteractionValues = 6
+    ShapInteractionValues = 7
     """Calculate SAGE Values for every feature"""
-    SageValues = 7
+    SageValues = 8
 
 
 class EShapCalcType(Enum):
@@ -3249,7 +3251,7 @@ class CatBoost(_CatBoostBase):
             fstr, feature_names = self._calc_fstr(type, data, reference_data, thread_count, verbose, model_output, shap_mode, interaction_indices,
                                                   shap_calc_type, sage_n_samples, sage_batch_size, sage_detect_convergence)
             if type in (EFstrType.PredictionValuesChange, EFstrType.LossFunctionChange,
-                        EFstrType.PredictionDiff, EFstrType.SageValues):
+                        EFstrType.PredictionDiff, EFstrType.SageValues, EFstrType.InternalFeatureImportance):
                 feature_importances = [value[0] for value in fstr]
                 attribute_name = None
                 if type == EFstrType.PredictionValuesChange:
