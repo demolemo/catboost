@@ -975,6 +975,11 @@ cdef extern from "catboost/libs/fstr/calc_fstr.h":
         const TDataProviderPtr dataset
     ) except +ProcessException nogil
 
+    TVector[TString] GetInternalFeatureStrings(
+        const TFullModel& model,
+        const TDataProviderPtr dataset
+    ) except +ProcessException nogil
+
 cdef extern from "catboost/libs/fstr/util.h":
     cdef bool_t NeedDatasetForLeavesWeights(
         const TFullModel& model,
@@ -5257,10 +5262,19 @@ cdef class _CatBoost:
                      model_output_name, shap_mode_name, interaction_indices, shap_calc_type, int sage_n_samples,
                      int sage_batch_size, bool_t sage_detect_convergence):
         thread_count = UpdateThreadCount(thread_count);
-        cdef TVector[TString] feature_ids = GetMaybeGeneratedModelFeatureIds(
-            dereference(self.__model),
-            pool.__pool if pool else TDataProviderPtr(),
-        )
+
+        # Choose feature IDs based on type - InternalFeatureImportance needs internal descriptions
+        cdef TVector[TString] feature_ids
+        if type_name == 'InternalFeatureImportance':
+            feature_ids = GetInternalFeatureStrings(
+                dereference(self.__model),
+                pool.__pool if pool else TDataProviderPtr(),
+            )
+        else:
+            feature_ids = GetMaybeGeneratedModelFeatureIds(
+                dereference(self.__model),
+                pool.__pool if pool else TDataProviderPtr(),
+            )
         native_feature_ids = [to_str(s) for s in feature_ids]
 
         cdef TVector[TVector[double]] fstr

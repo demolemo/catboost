@@ -166,3 +166,13 @@ TVector<TString> GetMaybeGeneratedModelFeatureIds(
     const TFullModel& model,
     const NCB::TDataProviderPtr dataset // can be nullptr
 );
+
+/*
+ * Returns internal feature descriptions including CTR combinations
+ * e.g., "{cat0, float2}", "CTR(cat0, cat1)"
+ * Used for InternalFeatureImportance type
+ */
+TVector<TString> GetInternalFeatureStrings(
+    const TFullModel& model,
+    const NCB::TDataProviderPtr dataset // can be nullptr
+);
